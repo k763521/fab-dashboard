@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { mockLines } from "../../../../data/mock";
+import { Suspense } from "react";
+import { prisma } from "../../../../lib/prisma";
 
-export default async function LineDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function LineDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const line = mockLines.find((item) => item.id.toUpperCase() === id.toUpperCase());
+  const line = await prisma.line.findUnique({
+    where: { id: id.toUpperCase() },
+  });
 
   if (!line) {
     return (
@@ -47,5 +46,28 @@ export default async function LineDetailPage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LineDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-2xl space-y-6">
+          <div className="h-14 animate-pulse rounded-xl border border-slate-800 bg-slate-900" />
+          <div className="grid grid-cols-3 gap-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-xl border border-slate-800 bg-slate-900" />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <LineDetailContent params={params} />
+    </Suspense>
   );
 }

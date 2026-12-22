@@ -1,5 +1,27 @@
 import Link from "next/link";
-import { mockLines } from "../../data/mock";
+import { Suspense } from "react";
+import { prisma } from "../../lib/prisma";
+
+async function SidebarLines() {
+  const lines = await prisma.line.findMany({
+    select: { id: true, name: true, process: true },
+    orderBy: { id: "asc" },
+  });
+
+  return (
+    <>
+      {lines.map((line) => (
+        <Link
+          key={line.id}
+          href={`/dashboard/lines/${line.id}`}
+          className="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+        >
+          {line.name} · {line.process}
+        </Link>
+      ))}
+    </>
+  );
+}
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,15 +35,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             전체 대시보드
           </Link>
-          {mockLines.map((line) => (
-            <Link
-              key={line.id}
-              href={`/dashboard/lines/${line.id}`}
-              className="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
-            >
-              {line.name} · {line.process}
-            </Link>
-          ))}
+          <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-slate-800/60" />}>
+            <SidebarLines />
+          </Suspense>
         </nav>
       </aside>
       <div className="flex-1 p-6">{children}</div>
